@@ -1,0 +1,686 @@
+{
+  "name": "NeoErgo Tri-mode VIAL v2.43 (by NARZ)",
+  "manufacturer": "QK",
+  "vendorId": "0xFFFE",
+  "productId": "0x004B",
+  "lighting": "vialrgb",
+  "matrix": {
+    "rows": 5,
+    "cols": 15
+  },
+  "layouts": {
+    "keymap": [
+      [
+        {
+          "c": "#aaaaaa",
+          "x": -1.1,
+          "y": 0.1,
+          "w": 1
+        },
+        "1,0",
+        {
+          "c": "#777777",
+          "x": 0.45,
+          "y": 0,
+          "w": 1
+        },
+        "0,0",
+        {
+          "c": "#cccccc",
+          "x": 0,
+          "y": 0,
+          "w": 1
+        },
+        "0,1",
+        {
+          "x": 0,
+          "y": -0.1,
+          "w": 1,
+          "c": "#cccccc"
+        },
+        "0,2",
+        {
+          "x": 0.2,
+          "y": 0.1,
+          "w": 1,
+          "c": "#cccccc"
+        },
+        "0,3",
+        {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "c": "#cccccc"
+        },
+        "0,4",
+        {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "c": "#cccccc"
+        },
+        "0,5",
+        {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "c": "#cccccc"
+        },
+        "0,6",
+        {
+          "x": 1.75,
+          "y": 0,
+          "w": 1,
+          "c": "#cccccc"
+        },
+        "0,8",
+        {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "c": "#cccccc"
+        },
+        "0,9",
+        {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "c": "#cccccc"
+        },
+        "0,10",
+        {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "c": "#cccccc"
+        },
+        "0,11",
+        {
+          "x": 0.25,
+          "y": -0.1,
+          "w": 1,
+          "c": "#cccccc"
+        },
+        "0,12",
+        {
+          "x": 0,
+          "y": 0.1,
+          "w": 1,
+          "c": "#cccccc"
+        },
+        "0,13",
+        {
+          "w": 2,
+          "c": "#aaaaaa",
+          "x": 0,
+          "y": 0
+        },
+        "0,14\n\n\n0,0",
+        {
+          "c": "#cccccc",
+          "x": 0,
+          "y": 0,
+          "w": 1
+        },
+        "1,14\n\n\n0,1",
+        {
+          "c": "#aaaaaa",
+          "x": 0,
+          "y": 0,
+          "w": 1
+        },
+        "0,14\n\n\n0,1"
+      ],
+      [
+        {
+          "x": -1.3,
+          "y": 0,
+          "w": 1,
+          "c": "#aaaaaa"
+        },
+        "2,0",
+        {
+          "w": 1.5,
+          "x": 0.45,
+          "y": 0,
+          "c": "#aaaaaa"
+        },
+        "1,1",
+        {
+          "c": "#cccccc",
+          "x": 0,
+          "y": 0,
+          "w": 1
+        },
+        "1,2",
+        {
+          "x": 0.4,
+          "y": 0,
+          "w": 1,
+          "c": "#cccccc"
+        },
+        "1,3",
+        {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "c": "#cccccc"
+        },
+        "1,4",
+        {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "c": "#cccccc"
+        },
+        "1,5",
+        {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "c": "#cccccc"
+        },
+        "1,6",
+        {
+          "x": 1.75,
+          "y": 0,
+          "w": 1,
+          "c": "#cccccc"
+        },
+        "1,7",
+        {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "c": "#cccccc"
+        },
+        "1,8",
+        {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "c": "#cccccc"
+        },
+        "1,9",
+        {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "c": "#cccccc"
+        },
+        "1,10",
+        {
+          "x": 0.44,
+          "y": -0.1,
+          "w": 1,
+          "c": "#cccccc"
+        },
+        "1,11",
+        {
+          "x": 0,
+          "y": 0.1,
+          "w": 1,
+          "c": "#cccccc"
+        },
+        "1,12",
+        {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "c": "#cccccc"
+        },
+        "1,13",
+        {
+          "c": "#aaaaaa",
+          "w": 1.5,
+          "x": 0,
+          "y": 0
+        },
+        "2,13"
+      ],
+      [
+        {
+          "x": -1.5,
+          "y": 0,
+          "w": 1,
+          "c": "#aaaaaa"
+        },
+        "3,0",
+        {
+          "w": 1.75,
+          "c": "#aaaaaa",
+          "x": 0.45,
+          "y": 0
+        },
+        "2,1",
+        {
+          "c": "#cccccc",
+          "x": 0,
+          "y": 0,
+          "w": 1
+        },
+        "2,2",
+        {
+          "x": 0.6,
+          "y": 0,
+          "w": 1,
+          "c": "#cccccc"
+        },
+        "2,3",
+        {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "c": "#cccccc"
+        },
+        "2,4",
+        {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "c": "#cccccc"
+        },
+        "2,5",
+        {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "c": "#cccccc"
+        },
+        "2,6",
+        {
+          "x": 1.75,
+          "y": 0,
+          "w": 1,
+          "c": "#cccccc"
+        },
+        "2,7",
+        {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "c": "#cccccc"
+        },
+        "2,8",
+        {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "c": "#cccccc"
+        },
+        "2,9",
+        {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "c": "#cccccc"
+        },
+        "2,10",
+        {
+          "x": 0.62,
+          "y": 0,
+          "w": 1,
+          "c": "#cccccc"
+        },
+        "2,11",
+        {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "c": "#cccccc"
+        },
+        "2,12",
+        {
+          "c": "#777777",
+          "w": 2.25,
+          "x": 0,
+          "y": 0
+        },
+        "2,14"
+      ],
+      [
+        {
+          "c": "#aaaaaa",
+          "x": -1.7,
+          "y": 0,
+          "w": 1
+        },
+        "4,0",
+        {
+          "w": 1.25,
+          "x": -3.25,
+          "y": 0,
+          "c": "#aaaaaa"
+        },
+        "3,1\n\n\n1,1",
+        {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "c": "#aaaaaa"
+        },
+        "4,4\n\n\n1,1",
+        {
+          "w": 2.25,
+          "x": 1.45,
+          "y": 0,
+          "c": "#aaaaaa"
+        },
+        "3,1\n\n\n1,0",
+        {
+          "c": "#cccccc",
+          "x": 0,
+          "y": 0,
+          "w": 1
+        },
+        "3,2",
+        {
+          "x": 0.8,
+          "y": 0,
+          "w": 1,
+          "c": "#cccccc"
+        },
+        "3,3",
+        {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "c": "#cccccc"
+        },
+        "3,4",
+        {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "c": "#cccccc"
+        },
+        "3,5",
+        {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "c": "#cccccc"
+        },
+        "3,6",
+        {
+          "x": 0.75,
+          "y": 0,
+          "w": 1,
+          "c": "#cccccc"
+        },
+        "3,7",
+        {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "c": "#cccccc"
+        },
+        "3,8",
+        {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "c": "#cccccc"
+        },
+        "3,9",
+        {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "c": "#cccccc"
+        },
+        "3,10",
+        {
+          "x": 0.8,
+          "y": 0,
+          "w": 1,
+          "c": "#cccccc"
+        },
+        "3,11",
+        {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "c": "#cccccc"
+        },
+        "3,12",
+        {
+          "c": "#777777",
+          "x": 0,
+          "y": 0,
+          "w": 1
+        },
+        "3,13\n\n\n2,0",
+        {
+          "c": "#aaaaaa",
+          "w": 1.75,
+          "x": 0,
+          "y": 0
+        },
+        "3,14\n\n\n2,0",
+        {
+          "c": "#777777",
+          "w": 1.75,
+          "x": 0,
+          "y": 0
+        },
+        "3,13\n\n\n2,1",
+        {
+          "c": "#aaaaaa",
+          "x": 0,
+          "y": 0,
+          "w": 1
+        },
+        "3,14\n\n\n2,1"
+      ],
+      [
+        {
+          "w": 1.5,
+          "x": -0.5,
+          "y": 0,
+          "c": "#aaaaaa"
+        },
+        "4,1",
+        {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "c": "#aaaaaa"
+        },
+        "4,2",
+        {
+          "w": 1.5,
+          "x": 2.05,
+          "y": 0,
+          "c": "#aaaaaa"
+        },
+        "4,3\n\n\n3,0",
+        {
+          "c": "#cccccc",
+          "w": 2.25,
+          "x": 0,
+          "y": 0
+        },
+        "4,6\n\n\n3,0",
+        {
+          "c": "#aaaaaa",
+          "x": -3.75,
+          "y": 0,
+          "w": 1
+        },
+        "4,3\n\n\n3,1",
+        {
+          "c": "#cccccc",
+          "w": 2.75,
+          "x": 0,
+          "y": 0
+        },
+        "4,6\n\n\n3,1",
+        {
+          "w": 2.25,
+          "x": 0.75,
+          "y": 0,
+          "c": "#cccccc"
+        },
+        "4,7\n\n\n4,0",
+        {
+          "c": "#aaaaaa",
+          "w": 1.5,
+          "x": 0,
+          "y": 0
+        },
+        "4,10\n\n\n4,0",
+        {
+          "w": 2.75,
+          "c": "#cccccc",
+          "x": -3.75,
+          "y": 0
+        },
+        "4,7\n\n\n4,1",
+        {
+          "c": "#aaaaaa",
+          "x": 0,
+          "y": 0,
+          "w": 1
+        },
+        "4,10\n\n\n4,1",
+        {
+          "c": "#777777",
+          "x": 2.05,
+          "y": 0,
+          "w": 1
+        },
+        "4,12\n\n\n5,0",
+        {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "c": "#777777"
+        },
+        "4,13\n\n\n5,0",
+        {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "c": "#777777"
+        },
+        "4,14\n\n\n5,0",
+        {
+          "w": 1.5,
+          "x": 0,
+          "y": 0,
+          "c": "#777777"
+        },
+        "4,12\n\n\n5,1",
+        {
+          "w": 1.5,
+          "x": 0,
+          "y": 0,
+          "c": "#777777"
+        },
+        "4,14\n\n\n5,1"
+      ]
+    ],
+    "labels": [
+      "Split Backspace",
+      "Split Left Shift",
+      [
+        "Right Shift",
+        "65% mode",
+        "60% mode"
+      ],
+      [
+        "Left Space",
+        "2.25U",
+        "2.75U"
+      ],
+      [
+        "Right Space",
+        "2.25U",
+        "2.75U"
+      ],
+      [
+        "Left & Right",
+        "1U",
+        "1.5U"
+      ]
+    ]
+  },
+  "customKeycodes": [
+    {
+      "name": "BT_HOST1",
+      "title": "BT_HOST1",
+      "shortName": "BT_HOST1"
+    },
+    {
+      "name": "BT_HOST2",
+      "title": "BT_HOST2",
+      "shortName": "BT_HOST2"
+    },
+    {
+      "name": "BT_HOST3",
+      "title": "BT_HOST3",
+      "shortName": "BT_HOST3"
+    },
+    {
+      "name": "BT_2_4G",
+      "title": "BT_2_4G",
+      "shortName": "BT_2_4G"
+    },
+    {
+      "name": "BT_USB",
+      "title": "BT_USB",
+      "shortName": "BT_USB"
+    },
+    {
+      "name": "BT_SW",
+      "title": "BT_SW",
+      "shortName": "BT_SW"
+    },
+    {
+      "name": "GRP_SIDE_TOGG",
+      "title": "Toggle Side LED Group",
+      "shortName": "SIDE_TG"
+    },
+    {
+      "name": "GRP_INNER_TOGG",
+      "title": "Toggle Inner LED Group",
+      "shortName": "INNR_TG"
+    },
+    {
+      "name": "GRP_TOP_TOGG",
+      "title": "Toggle Top LED group",
+      "shortName": "TOP_TG"
+    },
+    {
+      "name": "GRP_MONO_TOGG",
+      "title": "Toggle mono white (top only)",
+      "shortName": "MONO_TG"
+    },
+    {
+      "name": "KC_AI_ASSIST",
+      "title": "AI Assistant (Copilot)",
+      "shortName": "AI_ASST"
+    },
+    {
+      "name": "KC_VOICE_TYPE",
+      "title": "Voice Typing (Win+H)",
+      "shortName": "VOICE"
+    },
+    {
+      "name": "mini_led_caps",
+      "title": "Toggle Caps Lock on Side LEDs",
+      "shortName": "CAPS_SIDE"
+    },
+    {
+      "name": "KC_LAYER_IND_TOGG",
+      "title": "Toggle Layer Indicator",
+      "shortName": "LYR_TOG"
+    },
+    {
+      "name": "KC_LAYER_IND_MOM",
+      "title": "Show Layer Indicator (hold)",
+      "shortName": "LYR_MOM"
+    }
+  ]
+}
