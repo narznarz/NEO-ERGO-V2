@@ -24,9 +24,10 @@ jobs:
       - name: Checkout upstream QMK Firmware
         run: git clone --depth 1 --recurse-submodules --shallow-submodules https://github.com/qmk/qmk_firmware.git /qmk_firmware
 
-      - name: Overlay FAVE87H VIA keymap and debounce settings
+      - name: Overlay FAVE87H VIA keymap, LED layout and debounce settings
         run: |
           mkdir -p /qmk_firmware/keyboards/linworks/fave87h/keymaps/via
+          cp keyboards/linworks/fave87h/keyboard.json /qmk_firmware/keyboards/linworks/fave87h/keyboard.json
           cp keyboards/linworks/fave87h/keymaps/via/keymap.c /qmk_firmware/keyboards/linworks/fave87h/keymaps/via/keymap.c
           cp keyboards/linworks/fave87h/keymaps/via/rules.mk /qmk_firmware/keyboards/linworks/fave87h/keymaps/via/rules.mk
 
@@ -38,7 +39,7 @@ jobs:
       - name: Upload hex file
         uses: actions/upload-artifact@v4
         with:
-          name: linworks_fave87h_via_asym
+          name: linworks_fave87h_via_4stage
           if-no-files-found: error
           path: /qmk_firmware/linworks_fave87h_via.hex
           retention-days: 30
