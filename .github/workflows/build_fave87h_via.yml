@@ -3,6 +3,10 @@ name: Build Linworks FAVE87H VIA Firmware
 on:
   push:
     branches: [ main, master ]
+    paths:
+      - '.github/workflows/build_fave87h_via.yml'
+      - 'keyboards/linworks/fave87h/**'
+      - 'quantum/debounce/**'
   workflow_dispatch:
 
 jobs:
@@ -14,24 +18,27 @@ jobs:
       - name: Disable safe.directory check
         run: git config --global --add safe.directory '*'
 
-      - name: Checkout repository
+      - name: Checkout repository (overlay source)
         uses: actions/checkout@v4
-        with:
-          submodules: recursive
+
+      - name: Checkout upstream QMK Firmware
+        run: git clone --depth 1 --recurse-submodules --shallow-submodules https://github.com/qmk/qmk_firmware.git /qmk_firmware
+
+      - name: Overlay FAVE87H VIA keymap and debounce settings
+        run: |
+          mkdir -p /qmk_firmware/keyboards/linworks/fave87h/keymaps/via
+          cp keyboards/linworks/fave87h/keymaps/via/keymap.c /qmk_firmware/keyboards/linworks/fave87h/keymaps/via/keymap.c
+          cp keyboards/linworks/fave87h/keymaps/via/rules.mk /qmk_firmware/keyboards/linworks/fave87h/keymaps/via/rules.mk
 
       - name: Build firmware
         run: |
-          make -j$(nproc) -f builddefs/build_keyboard.mk \
-            KEYBOARD=linworks/fave87h KEYMAP=via \
-            KEYBOARD_FILESAFE=linworks_fave87h_via_asym \
-            TARGET=linworks_fave87h_via_asym \
-            SKIP_GIT=1 SKIP_VERSION=1 \
-            VERBOSE=false COLOR=false SILENT=false
+          cd /qmk_firmware
+          make linworks/fave87h:via -j$(nproc)
 
       - name: Upload hex file
         uses: actions/upload-artifact@v4
         with:
           name: linworks_fave87h_via_asym
           if-no-files-found: error
-          path: linworks_fave87h_via_asym.hex
+          path: /qmk_firmware/linworks_fave87h_via.hex
           retention-days: 30

@@ -1,7 +1,7 @@
+# VIA keymap for Linworks FAVE87H
 VIA_ENABLE = yes
 LTO_ENABLE = yes
-MCU = atmega32u4
-PLATFORM_KEY = avr
-BOOTLOADER = atmel-dfu
+
+# Asymmetric eager-press / defer-release per-key debounce
 DEBOUNCE_TYPE = asym_eager_defer_pk
 DEBOUNCE = 5
