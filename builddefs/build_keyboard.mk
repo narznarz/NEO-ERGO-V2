@@ -145,7 +145,7 @@ MAIN_KEYMAP_PATH_4 := $(KEYBOARD_PATH_4)/keymaps/$(KEYMAP)
 MAIN_KEYMAP_PATH_5 := $(KEYBOARD_PATH_5)/keymaps/$(KEYMAP)
 
 # Pull in rules from DD keyboard config
-INFO_RULES_MK = $(INTERMEDIATE_OUTPUT)/src/info_rules.mk
+INFO_RULES_MK = $(shell $(QMK_BIN) generate-rules-mk --quiet --escape --keyboard $(KEYBOARD) --output $(INTERMEDIATE_OUTPUT)/src/info_rules.mk)
 include $(INFO_RULES_MK)
 
 # Check for keymap.json first, so we can regenerate keymap.c
@@ -228,7 +228,7 @@ ifneq ("$(wildcard $(KEYMAP_JSON))", "")
     endif
 
     # Load any rules.mk content from keymap.json
-INFO_RULES_MK = $(INTERMEDIATE_OUTPUT)/src/info_rules.mk
+    INFO_RULES_MK = $(shell $(QMK_BIN) generate-rules-mk --quiet --escape --output $(INTERMEDIATE_OUTPUT)/src/rules.mk $(KEYMAP_JSON))
     include $(INFO_RULES_MK)
 
 # Add rules to generate the keymap files - indentation here is important
