@@ -1,6 +1,7 @@
 include keyboards/neo/wireless/wireless.mk
 
 PLATFORM_KEY = chibios
+MCU = WB32FQ95
 BOOTLOADER = wb32-dfu
 
 DEBOUNCE_TYPE = custom

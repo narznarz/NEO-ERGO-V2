@@ -8,3 +8,5 @@
 #define raw_hid_send(a, b) RENAME_WITH_LINE(_temp_rhs_, __LINE__)(a, b)
 #define _temp_rhs_29 replaced_hid_send  // raw_hid.h
 #define _temp_rhs_464 replaced_hid_send // via.c
+#define _temp_rhs_442 replaced_hid_send
+#define _temp_rhs_466 replaced_hid_send

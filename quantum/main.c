@@ -16,6 +16,25 @@
 
 #include "keyboard.h"
 
+#ifdef MEASURE_BUILD
+void measure_rec(uint8_t id, uint32_t d);
+void measure_end_iter(void);
+#    define MEASURE_PRE 0
+#    define MEASURE_KB  1
+#    define MEASURE_PST 2
+#    define MEASURE_HID 3
+#    define MEASURE_DEF 4
+#    define MEASURE_HK  5
+#    define MEASURE_RUN(id, stmt)                        \
+        do {                                             \
+            uint32_t m_t0_ = timer_read32();             \
+            stmt;                                        \
+            measure_rec((id), timer_read32() - m_t0_);   \
+        } while (0)
+#else
+#    define MEASURE_RUN(id, stmt) stmt
+#endif
+
 void platform_setup(void);
 
 void protocol_setup(void);
@@ -46,13 +65,13 @@ int main(void) {
 
     /* Main loop */
     while (true) {
-        protocol_pre_task();
-        protocol_keyboard_task();
-        protocol_post_task();
+        MEASURE_RUN(MEASURE_PRE, protocol_pre_task());
+        MEASURE_RUN(MEASURE_KB, protocol_keyboard_task());
+        MEASURE_RUN(MEASURE_PST, protocol_post_task());
 
 #ifdef RAW_ENABLE
         void raw_hid_task(void);
-        raw_hid_task();
+        MEASURE_RUN(MEASURE_HID, raw_hid_task());
 #endif
 
 #ifdef CONSOLE_ENABLE
@@ -69,9 +88,12 @@ int main(void) {
 #ifdef DEFERRED_EXEC_ENABLE
         // Run deferred executions
         void deferred_exec_task(void);
-        deferred_exec_task();
+        MEASURE_RUN(MEASURE_DEF, deferred_exec_task());
 #endif // DEFERRED_EXEC_ENABLE
 
-        housekeeping_task();
+        MEASURE_RUN(MEASURE_HK, housekeeping_task());
+#ifdef MEASURE_BUILD
+        measure_end_iter();
+#endif
     }
 }

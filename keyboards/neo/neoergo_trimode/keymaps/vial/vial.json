@@ -668,17 +668,17 @@
       "shortName": "VOICE"
     },
     {
-      "name": "mini_led_caps",
-      "title": "Toggle Caps Lock on Side LEDs",
+      "name": "KC_CAPS_SIDE",
+      "title": "Toggle Caps Lock on Side LEDs (KC_CAPS_SIDE)",
       "shortName": "CAPS_SIDE"
     },
     {
-      "name": "KC_LAYER_IND_TOGG",
+      "name": "KC_LAYER_LED_TOGG",
       "title": "Toggle Layer Indicator",
       "shortName": "LYR_TOG"
     },
     {
-      "name": "KC_LAYER_IND_MOM",
+      "name": "KC_LAYER_LED_SHOW",
       "title": "Show Layer Indicator (hold)",
       "shortName": "LYR_MOM"
     }

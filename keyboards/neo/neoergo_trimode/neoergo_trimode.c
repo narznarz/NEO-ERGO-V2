@@ -6,6 +6,45 @@
 #include "wireless.h"
 #include "qmk_settings.h"
 
+#ifdef MEASURE_BUILD
+#    include "send_string.h"
+#    include "printf.h"
+
+// v2.50m4 measurement build (not compiled in normal builds).
+enum {
+    M_PRE = 0,
+    M_KB,
+    M_PST,
+    M_HID,
+    M_DEF,
+    M_HK,
+    M_MTX,
+    M_MSCAN,
+    M_ACT,
+    M_QTM,
+    M_RBT,
+    M_TAIL,
+    M_WIRE,
+    M_WL,
+    M_CON,
+    M_COUNT
+};
+
+static uint32_t m_scan_last, m_scan_cnt, m_scan_max;
+static uint32_t m_rgb_last, m_rgb_max;
+static uint32_t m_post_cnt, m_post_sum, m_post_max;
+static uint32_t m_freeze_cnt, m_freeze_sum, m_freeze_max;
+static uint32_t m_idle_cnt, m_idle_sum, m_idle_max;
+static uint32_t m_nkro_cnt, m_nkro_sum, m_nkro_max;
+static uint32_t m_dur_max[M_COUNT];
+static uint32_t m_dur_cnt[M_COUNT];
+static bool     m_suppress_iter = false;
+static void     measure_dump(void);
+void            measure_house_hook(uint32_t d);
+void            measure_rec(uint8_t id, uint32_t d);
+void            measure_end_iter(void);
+#endif
+
 /* v2.43 layer-indicator palette. quantum/color.h defines same-named macros
  * with different values, so #undef them first. */
 #undef RGB_GOLD
@@ -344,11 +383,13 @@ static void usb_led_idle_wake(void) {
     }
     if (usb_led_phase == USB_LED_OFF) {
         gpio_write_pin_low(LED_POWER_EN_PIN);
-        usb_led_phase      = USB_LED_FADING_IN;
-        usb_led_fade_timer = timer_read32();
-        usb_led_fade_from  = 0;
-        usb_led_fade_to    = usb_led_saved_v;
-        usb_led_apply_val(0);
+        // 즉시 밝기 복구 (원본 VIA와 동일): 페이드 대기 없이 바로 점등
+        if (usb_led_saved_v == 0) {
+            usb_led_saved_v = RGB_MATRIX_MAXIMUM_BRIGHTNESS;
+        }
+        usb_led_apply_val(usb_led_saved_v);
+        usb_led_phase      = USB_LED_ACTIVE;
+        usb_led_idle_timer = timer_read32();
     } else if (usb_led_phase == USB_LED_FADING_OUT) {
         uint8_t cur = usb_led_scale255();
         usb_led_phase      = USB_LED_FADING_IN;
@@ -390,20 +431,12 @@ typedef union {
 static kb_flags_t kb_flags;
 
 #if (EECONFIG_KB_DATA_SIZE) > 0
-/* Compatibility shims: when EECONFIG_KB_DATA_SIZE > 0 the stock
- * eeconfig_read_kb()/eeconfig_update_kb() no longer exist (replaced by the kb
- * datablock API). Keep the call sites working via the datablock API, byte 0. */
-uint32_t eeconfig_read_kb(void) {
-    uint32_t val = 0;
-    eeconfig_read_kb_datablock(&val, 0, sizeof(val));
-    return val;
-}
-void eeconfig_update_kb(uint32_t val) {
-    eeconfig_update_kb_datablock(&val, 0, sizeof(val));
-}
+/* v2.43: confinfo lives in kb datablock bytes 0..3, toggle flags in byte 4.
+ * Use the datablock API directly (no shims — the stock eeconfig_read_kb()/
+ * eeconfig_update_kb() compile out when EECONFIG_KB_DATA_SIZE > 0). */
 #endif
 
-/* KC_LAYER_IND_MOM hold flag (active while the key is held) */
+/* KC_LAYER_LED_SHOW hold flag (active while the key is held) */
 static bool layer_ind_mom_active = false;
 
 uint32_t post_init_timer = 0x00;
@@ -460,8 +493,8 @@ static uint16_t via_wireless_keycode;
 static bool     via_wireless_hold_fired;
 
 void keyboard_post_init_kb(void) {
-    confinfo.raw = eeconfig_read_kb();
-    kb_flags.raw = (uint8_t)confinfo.raw;  // v2.43: datablock byte 0 (kb_flags)
+    eeconfig_read_kb_datablock(&confinfo.raw, 0, sizeof(confinfo.raw));
+    eeconfig_read_kb_datablock(&kb_flags.raw, 4, sizeof(kb_flags.raw));  // v2.43: toggle states in kb datablock byte 0
     if (!confinfo.raw) {
         confinfo.flag       = true;
         confinfo.devs       = DEVS_USB;
@@ -471,16 +504,16 @@ void keyboard_post_init_kb(void) {
         confinfo.mono_grp   = 0;
         confinfo.rgb_sleep_wired    = USB_LED_IDLE_WIRED_DEFAULT_SEC;
         confinfo.rgb_sleep_wireless = USB_LED_IDLE_WIRELESS_DEFAULT_SEC;
-        eeconfig_update_kb(confinfo.raw);
+        eeconfig_update_kb_datablock(&confinfo.raw, 0, sizeof(confinfo.raw));
     } else {
         // Existing EEPROM from before the split timers existed reads 0 -> defaults.
         if (confinfo.rgb_sleep_wired == 0) {
             confinfo.rgb_sleep_wired = USB_LED_IDLE_WIRED_DEFAULT_SEC;
-            eeconfig_update_kb(confinfo.raw);
+            eeconfig_update_kb_datablock(&confinfo.raw, 0, sizeof(confinfo.raw));
         }
         if (confinfo.rgb_sleep_wireless == 0) {
             confinfo.rgb_sleep_wireless = USB_LED_IDLE_WIRELESS_DEFAULT_SEC;
-            eeconfig_update_kb(confinfo.raw);
+            eeconfig_update_kb_datablock(&confinfo.raw, 0, sizeof(confinfo.raw));
         }
         // New toggle bits default to ON when upgrading from older firmware
         // (raw != 0 but bits may be 0). Force-on if never set? Heuristic:
@@ -584,7 +617,20 @@ bool lpwr_is_allow_timeout_hook(void) {
 void usb_led_idle_task(void);
 
 void wireless_post_task(void) {
+#ifdef MEASURE_BUILD
+    uint32_t m_t_post = timer_read32();
+    uint32_t m_t0     = m_t_post;
+#endif
     rgb_freeze_task(true);
+#ifdef MEASURE_BUILD
+    {
+        uint32_t d = timer_read32() - m_t0;
+        m_freeze_cnt++;
+        m_freeze_sum += d;
+        if (d > m_freeze_max) m_freeze_max = d;
+        m_t0 = timer_read32();
+    }
+#endif
 
     if (post_init_timer && timer_elapsed32(post_init_timer) >= 100) {
         md_send_devctrl(MD_SND_CMD_DEVCTRL_FW_VERSION);   // get the module fw version.
@@ -618,7 +664,22 @@ void wireless_post_task(void) {
     }
 
     // Drive boot/idle LED fades (runs every task cycle).
+#ifdef MEASURE_BUILD
+    m_t0 = timer_read32();
+#endif
     usb_led_idle_task();
+#ifdef MEASURE_BUILD
+    {
+        uint32_t d = timer_read32() - m_t0;
+        m_idle_cnt++;
+        m_idle_sum += d;
+        if (d > m_idle_max) m_idle_max = d;
+        d = timer_read32() - m_t_post;
+        m_post_cnt++;
+        m_post_sum += d;
+        if (d > m_post_max) m_post_max = d;
+    }
+#endif
 }
 
 void usb_led_idle_task(void) {
@@ -687,6 +748,14 @@ void usb_led_idle_task(void) {
                 }
             } break;
             case USB_LED_OFF:
+                // 원본 VIA와 동일하게 즉시 전원 ON + 밝기 복구
+                gpio_write_pin_low(LED_POWER_EN_PIN);
+                if (usb_led_saved_v == 0) {
+                    usb_led_saved_v = RGB_MATRIX_MAXIMUM_BRIGHTNESS;
+                }
+                usb_led_apply_val(usb_led_saved_v);
+                usb_led_phase      = USB_LED_ACTIVE;
+                usb_led_idle_timer = timer_read32();
                 break;
             case USB_LED_FADING_IN: {
                 uint8_t  v       = usb_led_scale255();
@@ -841,6 +910,8 @@ void raw_hid_receive_kb(uint8_t *data, uint8_t length) {
                 case 2: confinfo.side_grp  = on; break;
                 case 3: confinfo.inner_grp = on; break;
                 case 4: confinfo.mono_grp  = on; break;
+                case 8: kb_flags.layer_indicator_toggle = on; break;  // web toggle
+                case 9: kb_flags.mini_led_caps          = on; break;  // web toggle
                 default: return;
             }
             break;
@@ -860,6 +931,8 @@ void raw_hid_receive_kb(uint8_t *data, uint8_t length) {
                     data[3] = (uint8_t)(confinfo.rgb_sleep_wireless & 0xFF);
                     data[4] = (uint8_t)(confinfo.rgb_sleep_wireless >> 8);
                     break;
+                case 8: data[3] = kb_flags.layer_indicator_toggle; break;  // web toggle state
+                case 9: data[3] = kb_flags.mini_led_caps;          break;  // web toggle state
                 default: return;
             }
             break;
@@ -869,7 +942,8 @@ void raw_hid_receive_kb(uint8_t *data, uint8_t length) {
         default:
             return;
     }
-    eeconfig_update_kb(confinfo.raw);
+    eeconfig_update_kb_datablock(&confinfo.raw, 0, sizeof(confinfo.raw));
+    eeconfig_update_kb_datablock(&kb_flags.raw, 4, sizeof(kb_flags.raw));  // v2.43: persist toggle states
 }
 
 bool process_record_kb(uint16_t keycode, keyrecord_t *record) {
@@ -934,46 +1008,53 @@ bool process_record_kb(uint16_t keycode, keyrecord_t *record) {
         case KC_GRP_TOP_TOGG: {
             if (record->event.pressed) {
                 confinfo.top_grp = !confinfo.top_grp;
-                eeconfig_update_kb(confinfo.raw);
+                eeconfig_update_kb_datablock(&confinfo.raw, 0, sizeof(confinfo.raw));
             }
             return false;
         }
         case KC_GRP_MONO_TOGG: {
             if (record->event.pressed) {
                 confinfo.mono_grp = !confinfo.mono_grp;
-                eeconfig_update_kb(confinfo.raw);
+                eeconfig_update_kb_datablock(&confinfo.raw, 0, sizeof(confinfo.raw));
             }
             return false;
         }
         case KC_GRP_SIDE_TOGG: {
             if (record->event.pressed) {
                 confinfo.side_grp = !confinfo.side_grp;
-                eeconfig_update_kb(confinfo.raw);
+                eeconfig_update_kb_datablock(&confinfo.raw, 0, sizeof(confinfo.raw));
             }
             return false;
         }
         case KC_GRP_INNER_TOGG: {
             if (record->event.pressed) {
                 confinfo.inner_grp = !confinfo.inner_grp;
-                eeconfig_update_kb(confinfo.raw);
+                eeconfig_update_kb_datablock(&confinfo.raw, 0, sizeof(confinfo.raw));
             }
             return false;
         }
-        case mini_led_caps: {  // v2.43: Caps Lock side-LED display option (toggle)
+#ifdef MEASURE_BUILD
+        case KC_F13:
+            if (record->event.pressed) {
+                measure_dump();
+            }
+            return false;
+#endif
+        case KC_CAPS_SIDE: {  // v2.43: Caps Lock side-LED display option (toggle)
             if (record->event.pressed) {
                 kb_flags.mini_led_caps = !kb_flags.mini_led_caps;
-                eeconfig_update_kb(kb_flags.raw);
+                eeconfig_update_kb_datablock(&kb_flags.raw, 4, sizeof(kb_flags.raw));
             }
             return false;
         }
-        case KC_LAYER_IND_TOGG: {  // v2.43: layer indicator on/off (toggle)
+        case KC_LAYER_LED_TOGG: {  // v2.43: layer indicator on/off (toggle)
             if (record->event.pressed) {
                 kb_flags.layer_indicator_toggle = !kb_flags.layer_indicator_toggle;
-                eeconfig_update_kb(kb_flags.raw);
+                eeconfig_update_kb_datablock(&kb_flags.raw, 4, sizeof(kb_flags.raw));
             }
             return false;
         }
-        case KC_LAYER_IND_MOM: {  // v2.43: layer indicator while held
+        case KC_LAYER_LED_SHOW: {  // v2.43: layer indicator while held
             layer_ind_mom_active = record->event.pressed;
             return false;
         }
@@ -1017,7 +1098,7 @@ bool process_record_kb(uint16_t keycode, keyrecord_t *record) {
 void wireless_devs_change_kb(uint8_t old_devs, uint8_t new_devs, bool reset) {
     if (confinfo.devs != wireless_get_current_devs()) {
         confinfo.devs = wireless_get_current_devs();
-        eeconfig_update_kb(confinfo.raw);
+        eeconfig_update_kb_datablock(&confinfo.raw, 0, sizeof(confinfo.raw));
     }
 }
 
@@ -1083,32 +1164,139 @@ static void grp_top_apply(uint8_t idx, uint8_t r, uint8_t g, uint8_t b, bool on)
  * Order: [11,10,9,8,15,14,13,12] (bottom->up, left then right). */
 static const uint8_t layer_ind_leds[8] = { 11, 10, 9, 8, 15, 14, 13, 12 };
 
-static void layer_indicator_render(void) {
+/* v2.46: layer transition = fade out to black + fade in.
+ * v2.51: halved to 75ms per phase (2x faster) — 0.075s out + 0.075s in. */
+#define LAYER_IND_FADE_MS 75
+
+enum {
+    IND_IDLE = 0,
+    IND_FADE_OUT,
+    IND_FADE_IN
+};
+
+static uint8_t ind_from[8][3];
+static uint8_t ind_target[8][3];
+static uint8_t ind_display[8][3];
+static uint32_t ind_trans_start;
+static bool    ind_has_state = false;
+static uint8_t ind_phase = IND_IDLE;
+static uint8_t ind_fade_mask = 0;  // bit i = LED i actually changed color
+
+static void ind_copy_colors(uint8_t dst[8][3], const uint8_t src[8][3]) {
+    for (uint8_t i = 0; i < 8; i++) {
+        dst[i][0] = src[i][0];
+        dst[i][1] = src[i][1];
+        dst[i][2] = src[i][2];
+    }
+}
+
+static void layer_indicator_targets(uint8_t colors[8][3]) {
     uint8_t layer = (uint8_t)get_highest_layer(layer_state);
     if (layer == 0) {
-        // All GOLD
         for (uint8_t i = 0; i < 8; i++) {
-            rgb_matrix_set_color(layer_ind_leds[i], RGB_GOLD);
+            colors[i][0] = 0xFF; colors[i][1] = 0x72; colors[i][2] = 0x00;  // GOLD
         }
         return;
     }
     if (layer <= 8) {
-        // GOLD background + CYAN 1~N in order
         for (uint8_t i = 0; i < 8; i++) {
-            rgb_matrix_set_color(layer_ind_leds[i], RGB_GOLD);
+            colors[i][0] = 0xFF; colors[i][1] = 0x72; colors[i][2] = 0x00;  // GOLD
         }
         for (uint8_t i = 0; i < layer && i < 8; i++) {
-            rgb_matrix_set_color(layer_ind_leds[i], RGB_CYAN);
+            colors[i][0] = 0x00; colors[i][1] = 0xF6; colors[i][2] = 0xFF;  // CYAN
         }
         return;
     }
-    // Layers 9~15: CYAN background + PINK 1~7 in reversed order
+    // Layers 9~15: CYAN background + PINK 1~7 from the LEFT BOTTOM upward.
+    // LED order [11,10,9,8,15,14,13,12] — index 0 is the left-bottom LED.
     for (uint8_t i = 0; i < 8; i++) {
-        rgb_matrix_set_color(layer_ind_leds[7 - i], RGB_CYAN);
+        colors[i][0] = 0x00; colors[i][1] = 0xF6; colors[i][2] = 0xFF;  // CYAN
     }
     uint8_t count = (layer >= 9 && layer <= 15) ? (uint8_t)(layer - 8) : 0;
     for (uint8_t i = 0; i < count && i < 7; i++) {
-        rgb_matrix_set_color(layer_ind_leds[7 - i], RGB_PINK);
+        colors[i][0] = 0xFF; colors[i][1] = 0x00; colors[i][2] = 0x30;  // PINK
+    }
+}
+
+static void layer_indicator_render(void) {
+    uint8_t target[8][3];
+    layer_indicator_targets(target);
+
+    if (!ind_has_state) {
+        // First frame: show the initial layer instantly (no boot animation).
+        ind_copy_colors(ind_target, target);
+        ind_copy_colors(ind_display, target);
+        ind_trans_start = timer_read32();
+        ind_has_state = true;
+    } else if (ind_phase == IND_IDLE) {
+        // Only LEDs whose color actually changes get the fade animation.
+        uint8_t changed_mask = 0;
+        for (uint8_t i = 0; i < 8; i++) {
+            if (target[i][0] != ind_target[i][0] ||
+                target[i][1] != ind_target[i][1] ||
+                target[i][2] != ind_target[i][2]) {
+                changed_mask |= (uint8_t)(1 << i);
+            }
+        }
+        if (changed_mask) {
+            ind_copy_colors(ind_from, ind_display);
+            ind_copy_colors(ind_target, target);
+            ind_fade_mask = changed_mask;
+            ind_trans_start = timer_read32();
+            ind_phase = IND_FADE_OUT;
+        }
+    }
+
+    uint32_t elapsed = timer_elapsed32(ind_trans_start);
+
+    if (ind_phase == IND_FADE_OUT) {
+        if (elapsed >= LAYER_IND_FADE_MS) {
+            for (uint8_t i = 0; i < 8; i++) {
+                if (ind_fade_mask & (1 << i)) {
+                    ind_display[i][0] = ind_display[i][1] = ind_display[i][2] = 0;
+                } else {
+                    // Unchanged LED: keep its color instantly (no flicker).
+                    // NOTE: copy ONE row inline — ind_copy_colors(dst+i,src+i)
+                    // would copy 8 rows and overflow the array (v2.47 bug).
+                    ind_display[i][0] = ind_target[i][0];
+                    ind_display[i][1] = ind_target[i][1];
+                    ind_display[i][2] = ind_target[i][2];
+                }
+            }
+            ind_phase = IND_FADE_IN;
+            ind_trans_start = timer_read32();
+            elapsed = 0;
+        } else {
+            uint16_t remain = LAYER_IND_FADE_MS - elapsed;
+            for (uint8_t i = 0; i < 8; i++) {
+                if (ind_fade_mask & (1 << i)) {
+                    for (uint8_t c = 0; c < 3; c++) {
+                        ind_display[i][c] = (uint8_t)((uint16_t)ind_from[i][c] * remain / LAYER_IND_FADE_MS);
+                    }
+                }
+            }
+        }
+    }
+
+    if (ind_phase == IND_FADE_IN) {
+        elapsed = timer_elapsed32(ind_trans_start);
+        if (elapsed >= LAYER_IND_FADE_MS) {
+            // Copy all 8 rows once (the old per-row loop overflowed the array).
+            ind_copy_colors(ind_display, ind_target);
+            ind_phase = IND_IDLE;
+        } else {
+            for (uint8_t i = 0; i < 8; i++) {
+                if (ind_fade_mask & (1 << i)) {
+                    for (uint8_t c = 0; c < 3; c++) {
+                        ind_display[i][c] = (uint8_t)((uint16_t)ind_target[i][c] * elapsed / LAYER_IND_FADE_MS);
+                    }
+                }
+            }
+        }
+    }
+
+    for (uint8_t i = 0; i < 8; i++) {
+        rgb_matrix_set_color(layer_ind_leds[i], ind_display[i][0], ind_display[i][1], ind_display[i][2]);
     }
 }
 
@@ -1117,6 +1305,16 @@ static bool layer_indicator_active(void) {
 }
 
 bool rgb_matrix_indicators_advanced_kb(uint8_t led_min, uint8_t led_max) {
+#ifdef MEASURE_BUILD
+    {
+        uint32_t now = timer_read32();
+        if (!m_suppress_iter && m_rgb_last) {
+            uint32_t d = now - m_rgb_last;
+            if (d > m_rgb_max) m_rgb_max = d;
+        }
+        m_rgb_last = now;
+    }
+#endif
     rgb_freeze_task(false);
     rgb_freeze_apply_snapshot();
     blink_index = blink_index + 1;
@@ -1216,7 +1414,9 @@ bool rgb_matrix_indicators_advanced_kb(uint8_t led_min, uint8_t led_max) {
     } else if (layer_indicator_active()) {
         // v2.43: layer indicator takes priority over the caps-lock inner view
         layer_indicator_render();
-    } else if (host_keyboard_led_state().caps_lock) {
+    } else if (!kb_flags.mini_led_caps && host_keyboard_led_state().caps_lock) {
+        // v2.44: when KC_CAPS_SIDE is on, Caps Lock white moves to side LEDs only
+        // (inner LEDs stay in their current effect/layer colors).
         for (uint8_t j = 8; j <= 15; j++) {
             uint8_t r = 0xFF, g = 0xED, b = 0xD6;
             usb_led_scale_indicator_color(&r, &g, &b);
@@ -1321,10 +1521,83 @@ void wireless_send_nkro(report_nkro_t *report) {
 #endif
     void wireless_task(void);
     bool smsg_is_busy(void);
+#ifdef MEASURE_BUILD
+    uint32_t m_nkro_t0 = timer_read32();
+#endif
     while (smsg_is_busy()) {
         wireless_task();
     }
+#ifdef MEASURE_BUILD
+    {
+        uint32_t d = timer_read32() - m_nkro_t0;
+        m_nkro_cnt++;
+        m_nkro_sum += d;
+        if (d > m_nkro_max) m_nkro_max = d;
+    }
+#endif
     extern host_driver_t wireless_driver;
     wireless_driver.send_keyboard(&temp_report_keyboard);
     md_send_nkro(wls_report_nkro);
 }
+
+#ifdef MEASURE_BUILD
+void measure_rec(uint8_t id, uint32_t d) {
+    if (m_suppress_iter || id >= M_COUNT) {
+        return;
+    }
+    m_dur_cnt[id]++;
+    if (d > m_dur_max[id]) {
+        m_dur_max[id] = d;
+    }
+}
+
+void measure_end_iter(void) {
+    m_suppress_iter = false;
+}
+
+void measure_house_hook(uint32_t d) {
+    measure_rec(M_WIRE, d);
+}
+
+static void measure_dump(void) {
+    char buf[280];
+    int  n = snprintf(buf, sizeof(buf),
+                      "M4 sc:%lu/%lu ri:%lu kb:%lu(mtx:%lu ms:%lu ac:%lu q:%lu rb:%lu tl:%lu) pre:%lu pst:%lu hid:%lu def:%lu hk:%lu wr:%lu wl:%lu/%lu con:%lu/%lu\n",
+                      (unsigned long)m_scan_max, (unsigned long)m_scan_cnt,
+                      (unsigned long)m_rgb_max,
+                      (unsigned long)m_dur_max[M_KB],
+                      (unsigned long)m_dur_max[M_MTX], (unsigned long)m_dur_max[M_MSCAN], (unsigned long)m_dur_max[M_ACT],
+                      (unsigned long)m_dur_max[M_QTM], (unsigned long)m_dur_max[M_RBT], (unsigned long)m_dur_max[M_TAIL],
+                      (unsigned long)m_dur_max[M_PRE], (unsigned long)m_dur_max[M_PST],
+                      (unsigned long)m_dur_max[M_HID], (unsigned long)m_dur_max[M_DEF],
+                      (unsigned long)m_dur_max[M_HK], (unsigned long)m_dur_max[M_WIRE],
+                      (unsigned long)m_dur_max[M_WL], (unsigned long)m_dur_cnt[M_WL],
+                      (unsigned long)m_dur_max[M_CON], (unsigned long)m_dur_cnt[M_CON]);
+    if (n > 0) {
+        send_string(buf);
+    }
+    m_scan_cnt = m_scan_max = 0;
+    m_rgb_max = 0;
+    m_post_cnt = m_post_sum = m_post_max = 0;
+    m_freeze_cnt = m_freeze_sum = m_freeze_max = 0;
+    m_idle_cnt = m_idle_sum = m_idle_max = 0;
+    m_nkro_cnt = m_nkro_sum = m_nkro_max = 0;
+    memset(m_dur_max, 0, sizeof(m_dur_max));
+    memset(m_dur_cnt, 0, sizeof(m_dur_cnt));
+    // Reset interval baselines and suppress remaining outer hooks of this F13
+    // iteration so send_string() does not pollute the next dump.
+    m_scan_last     = 0;
+    m_rgb_last      = 0;
+    m_suppress_iter = true;
+}
+
+void matrix_scan_kb(void) {
+    uint32_t now = timer_read32();
+    if (!m_suppress_iter && m_scan_last) {
+        uint32_t d = now - m_scan_last;
+        m_scan_cnt++;
+        if (d > m_scan_max) m_scan_max = d;
+    }
+    m_scan_last = now;
+}
+#endif

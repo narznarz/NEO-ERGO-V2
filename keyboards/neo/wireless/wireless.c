@@ -269,6 +269,12 @@ void wireless_task(void) {
 }
 
 void housekeeping_task_kb(void) {
-
+#ifdef MEASURE_BUILD
+    void     measure_house_hook(uint32_t d);
+    uint32_t m_t0 = timer_read32();
+#endif
     wireless_task();
+#ifdef MEASURE_BUILD
+    measure_house_hook(timer_read32() - m_t0);
+#endif
 }

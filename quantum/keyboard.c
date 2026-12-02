@@ -596,6 +596,9 @@ static inline void generate_tick_event(void) {
  * @return false Matrix didn't change
  */
 static bool matrix_task(void) {
+#ifdef MEASURE_BUILD
+    void measure_rec(uint8_t id, uint32_t d);
+#endif
     if (!matrix_can_read()) {
         generate_tick_event();
         return false;
@@ -603,7 +606,13 @@ static bool matrix_task(void) {
 
     static matrix_row_t matrix_previous[MATRIX_ROWS];
 
+#ifdef MEASURE_BUILD
+    uint32_t m_scan_t0 = timer_read32();
+#endif
     matrix_scan();
+#ifdef MEASURE_BUILD
+    measure_rec(7 /* M_MSCAN */, timer_read32() - m_scan_t0);
+#endif
     bool matrix_changed = false;
     for (uint8_t row = 0; row < MATRIX_ROWS && !matrix_changed; row++) {
         matrix_changed |= matrix_previous[row] ^ matrix_get_row(row);
@@ -623,6 +632,9 @@ static bool matrix_task(void) {
 
     const bool process_keypress = should_process_keypress();
 
+#ifdef MEASURE_BUILD
+    uint32_t m_act_t0 = timer_read32();
+#endif
     for (uint8_t row = 0; row < MATRIX_ROWS; row++) {
         const matrix_row_t current_row = matrix_get_row(row);
         const matrix_row_t row_changes = current_row ^ matrix_previous[row];
@@ -646,6 +658,9 @@ static bool matrix_task(void) {
 
         matrix_previous[row] = current_row;
     }
+#ifdef MEASURE_BUILD
+    measure_rec(8 /* M_ACT */, timer_read32() - m_act_t0);
+#endif
 
     return matrix_changed;
 }
@@ -731,13 +746,24 @@ void quantum_task(void) {
 
 /** \brief Main task that is repeatedly called as fast as possible. */
 void keyboard_task(void) {
+#ifdef MEASURE_BUILD
+    void     measure_rec(uint8_t id, uint32_t d);
+    uint32_t m_t0 = timer_read32();
+#endif
     __attribute__((unused)) bool activity_has_occurred = false;
     if (matrix_task()) {
         last_matrix_activity_trigger();
         activity_has_occurred = true;
     }
+#ifdef MEASURE_BUILD
+    measure_rec(6 /* M_MTX */, timer_read32() - m_t0);
+    m_t0 = timer_read32();
+#endif
 
     quantum_task();
+#ifdef MEASURE_BUILD
+    measure_rec(9 /* M_QTM */, timer_read32() - m_t0);
+#endif
 
 #if defined(SPLIT_WATCHDOG_ENABLE)
     split_watchdog_task();
@@ -751,7 +777,17 @@ void keyboard_task(void) {
     led_matrix_task();
 #endif
 #ifdef RGB_MATRIX_ENABLE
+#    ifdef MEASURE_BUILD
+    m_t0 = timer_read32();
+#    endif
     rgb_matrix_task();
+#    ifdef MEASURE_BUILD
+    measure_rec(10 /* M_RBT */, timer_read32() - m_t0);
+#    endif
+#endif
+
+#ifdef MEASURE_BUILD
+    m_t0 = timer_read32();
 #endif
 
 #if defined(BACKLIGHT_ENABLE)
@@ -823,5 +859,8 @@ void keyboard_task(void) {
 
 #ifdef OS_DETECTION_ENABLE
     os_detection_task();
+#endif
+#ifdef MEASURE_BUILD
+    measure_rec(11 /* M_TAIL */, timer_read32() - m_t0);
 #endif
 }

@@ -5,6 +5,10 @@
 #include "wear_leveling.h"
 #include "wear_leveling_drivers.h"
 #include "wear_leveling_internal.h"
+#ifdef MEASURE_BUILD
+#    include "timer.h"
+void measure_rec(uint8_t id, uint32_t d);
+#endif
 
 /*
     This wear leveling algorithm is adapted from algorithms from previous
@@ -301,12 +305,18 @@ static wear_leveling_status_t wear_leveling_write_consolidated(void) {
  * During this operation, there is the potential for data loss if a power loss occurs.
  */
 static wear_leveling_status_t wear_leveling_consolidate_force(void) {
+#ifdef MEASURE_BUILD
+    uint32_t m_t0 = timer_read32();
+#endif
     wl_dprintf("Erasing backing store\n");
 
     // Erase the backing store. Expectation is that any un-written values that are read back after this call come back as zero.
     bool ok = backing_store_erase();
     if (!ok) {
         wl_dprintf("Failed to erase backing store\n");
+#ifdef MEASURE_BUILD
+        measure_rec(14 /* M_CON */, timer_read32() - m_t0);
+#endif
         return WEAR_LEVELING_FAILED;
     }
 
@@ -319,6 +329,9 @@ static wear_leveling_status_t wear_leveling_consolidate_force(void) {
     // Next write of the log occurs after the consolidated values at the start of the backing store.
     wear_leveling.write_address = (WEAR_LEVELING_LOGICAL_SIZE) + 8; // +8 due to the FNV1a_64 of the consolidated area
 
+#ifdef MEASURE_BUILD
+    measure_rec(14 /* M_CON */, timer_read32() - m_t0);
+#endif
     return status;
 }
 
@@ -689,6 +702,9 @@ wear_leveling_status_t wear_leveling_write(const uint32_t address, const void *v
         return true;
     }
 
+#ifdef MEASURE_BUILD
+    uint32_t m_t0 = timer_read32();
+#endif
     // Update the cache before writing to the backing store -- if we hit the end of the backing store during writes to the log then we'll force a consolidation in-line
     memcpy(&wear_leveling.cache[address], value, length);
 
@@ -696,6 +712,9 @@ wear_leveling_status_t wear_leveling_write(const uint32_t address, const void *v
     backing_store_lock_status_t lock_status = wear_leveling_unlock();
     if (lock_status == STATUS_FAILURE) {
         wear_leveling_lock();
+#ifdef MEASURE_BUILD
+        measure_rec(13 /* M_WL */, timer_read32() - m_t0);
+#endif
         return WEAR_LEVELING_FAILED;
     }
 
@@ -724,6 +743,9 @@ wear_leveling_status_t wear_leveling_write(const uint32_t address, const void *v
         }
     }
 
+#ifdef MEASURE_BUILD
+    measure_rec(13 /* M_WL */, timer_read32() - m_t0);
+#endif
     return status;
 }
 

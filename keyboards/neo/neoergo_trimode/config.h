@@ -15,7 +15,7 @@
 
 /* v2.43: 1-byte kb datablock for new feature state (layer_indicator_toggle, mini_led_caps).
  * Layout change resets existing kb settings. */
-#define EECONFIG_KB_DATA_SIZE 1
+#define EECONFIG_KB_DATA_SIZE 8
 #define DEVS_USB_INDEX  0
 #define DEVS_BT1_INDEX  1
 #define DEVS_BT2_INDEX  2
@@ -23,7 +23,7 @@
 #define DEVS_2G4_INDEX  4
 
 /* FLASH */
-#define SPI_DRIVER SPIDQ
+#define SPI_DRIVER SPIDM2
 #define SPI_SCK_PIN B3
 #define SPI_MOSI_PIN B5
 #define SPI_MISO_PIN B4

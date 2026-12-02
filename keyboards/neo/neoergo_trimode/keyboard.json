@@ -83,13 +83,13 @@
       "key": "KC_VOICE_TYPE"
     },
     {
-      "key": "mini_led_caps"
+      "key": "KC_LAYER_LED_TOGG"
     },
     {
-      "key": "KC_LAYER_IND_TOGG"
+      "key": "KC_LAYER_LED_SHOW"
     },
     {
-      "key": "KC_LAYER_IND_MOM"
+      "key": "KC_CAPS_SIDE"
     }
   ],
   "matrix_pins": {
