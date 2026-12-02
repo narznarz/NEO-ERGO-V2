@@ -122,7 +122,7 @@
 /*
  * SERIAL driver system settings.
  */
-#define WB32_SERIAL_USE_UART1             FALSE
+#define WB32_SERIAL_USE_UART1             TRUE
 #define WB32_SERIAL_USE_UART2             FALSE
 #define WB32_SERIAL_USE_UART3             FALSE
 #define WB32_SERIAL_USART1_PRIORITY        12
@@ -133,8 +133,8 @@
  * SPI driver system settings.
  */
 #define WB32_SPI_USE_QSPI                   FALSE
-#define WB32_SPI_USE_SPIM2                  FALSE
-#define WB32_SPI_USE_SPIS1                  FALSE
+#define WB32_SPI_USE_SPIM2                  TRUE
+#define WB32_SPI_USE_SPIS1                  TRUE
 #define WB32_SPI_USE_SPIS2                  FALSE
 #define WB32_SPI_QSPI_IRQ_PRIORITY          10
 #define WB32_SPI_SPIM2_IRQ_PRIORITY         10

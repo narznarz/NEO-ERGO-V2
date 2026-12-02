@@ -1,4 +1,4 @@
-# Determine what keyboard we are building and setup the build environment.
+﻿# Determine what keyboard we are building and setup the build environment.
 #
 # We support folders up to 5 levels deep below `keyboards/`. This file is
 # responsible for determining which folder is being used and doing the
@@ -145,7 +145,7 @@ MAIN_KEYMAP_PATH_4 := $(KEYBOARD_PATH_4)/keymaps/$(KEYMAP)
 MAIN_KEYMAP_PATH_5 := $(KEYBOARD_PATH_5)/keymaps/$(KEYMAP)
 
 # Pull in rules from DD keyboard config
-INFO_RULES_MK = $(shell $(QMK_BIN) generate-rules-mk --quiet --escape --keyboard $(KEYBOARD) --output $(INTERMEDIATE_OUTPUT)/src/info_rules.mk)
+INFO_RULES_MK = $(INTERMEDIATE_OUTPUT)/src/info_rules.mk
 include $(INFO_RULES_MK)
 
 # Check for keymap.json first, so we can regenerate keymap.c
@@ -228,7 +228,7 @@ ifneq ("$(wildcard $(KEYMAP_JSON))", "")
     endif
 
     # Load any rules.mk content from keymap.json
-    INFO_RULES_MK = $(shell $(QMK_BIN) generate-rules-mk --quiet --escape --output $(INTERMEDIATE_OUTPUT)/src/rules.mk $(KEYMAP_JSON))
+INFO_RULES_MK = $(INTERMEDIATE_OUTPUT)/src/info_rules.mk
     include $(INFO_RULES_MK)
 
 # Add rules to generate the keymap files - indentation here is important
@@ -292,8 +292,8 @@ generated-files: $(INTERMEDIATE_OUTPUT)/src/community_modules.h $(INTERMEDIATE_O
 include $(BUILDDEFS_PATH)/converters.mk
 
 # Generate the board's version.h file.
-$(shell $(QMK_BIN) generate-version-h $(VERSION_H_FLAGS) -q -o $(INTERMEDIATE_OUTPUT)/src/version.h)
-$(shell python3 util/build_id.py >> $(INTERMEDIATE_OUTPUT)/src/version.h)
+# $(shell $(QMK_BIN) generate-version-h $(VERSION_H_FLAGS) -q -o $(INTERMEDIATE_OUTPUT)/src/version.h)  # disabled: version.h pre-generated
+# $(shell python3 util/build_id.py >> $(INTERMEDIATE_OUTPUT)/src/version.h)  # disabled: version.h pre-generated
 
 MCU_ORIG := $(MCU)
 include $(wildcard $(PLATFORM_PATH)/*/mcu_selection.mk)
