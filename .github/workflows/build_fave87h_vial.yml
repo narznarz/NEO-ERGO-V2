@@ -48,6 +48,10 @@ jobs:
       - name: Build firmware
         run: |
           cd "$GITHUB_WORKSPACE"
+          # SKIP_VERSION=1 implies SKIP_GIT, which skips the in-make
+          # qmk git-submodule step, so initialize them here. A partial
+          # lib/lufa checkout breaks LUFA's Build/LUFA/lufa-sources.mk.
+          git submodule update --init --recursive lib/lufa lib/printf lib/fnv
           # SKIP_VERSION pins QMK_BUILDDATE (epoch) so the EEPROM magic is
           # deterministic and user settings survive firmware updates.
           # QMK_BIN bypasses the container's slim pip CLI entirely.
