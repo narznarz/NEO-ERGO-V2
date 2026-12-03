@@ -292,7 +292,10 @@ generated-files: $(INTERMEDIATE_OUTPUT)/src/community_modules.h $(INTERMEDIATE_O
 include $(BUILDDEFS_PATH)/converters.mk
 
 # Generate the board's version.h file.
-# $(shell $(QMK_BIN) generate-version-h $(VERSION_H_FLAGS) -q -o $(INTERMEDIATE_OUTPUT)/src/version.h)  # disabled: version.h pre-generated
+# NOTE: with SKIP_VERSION=1 the QMK_BUILDDATE is pinned to the epoch, which
+# keeps the VIA EEPROM magic deterministic across builds (settings survive
+# reflashes of firmware built from the same tree).
+$(shell $(QMK_BIN) generate-version-h $(VERSION_H_FLAGS) -q -o $(INTERMEDIATE_OUTPUT)/src/version.h)
 # $(shell python3 util/build_id.py >> $(INTERMEDIATE_OUTPUT)/src/version.h)  # disabled: version.h pre-generated
 
 MCU_ORIG := $(MCU)

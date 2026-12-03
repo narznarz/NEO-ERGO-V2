@@ -16,6 +16,10 @@
 
 #include "send_string.h"
 
+#ifdef __AVR__
+#    include <avr/io.h> // TCNT0/1/3/4 in tap_random_base64()
+#endif
+
 #include <ctype.h>
 #include <stdlib.h>
 

@@ -1,0 +1,37 @@
+name: Build Linworks FAVE87H Vial Firmware
+
+on:
+  push:
+    branches: [ vial-port ]
+    paths:
+      - '.github/workflows/build_fave87h_vial.yml'
+      - 'keyboards/linworks/fave87h/**'
+      - 'quantum/vial.c'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: ghcr.io/qmk/qmk_cli
+
+    steps:
+      - name: Disable safe.directory check
+        run: git config --global --add safe.directory '*'
+
+      - name: Checkout repository (vial-qmk based, build in place)
+        uses: actions/checkout@v4
+
+      - name: Build firmware
+        run: |
+          cd "$GITHUB_WORKSPACE"
+          # SKIP_VERSION pins QMK_BUILDDATE (epoch) so the VIA EEPROM magic is
+          # deterministic and user settings survive firmware updates.
+          make linworks/fave87h:vial -j$(nproc) SKIP_VERSION=1
+
+      - name: Upload hex file
+        uses: actions/upload-artifact@v4
+        with:
+          name: linworks_fave87h_vial_v01
+          if-no-files-found: error
+          path: linworks_fave87h_vial.hex
+          retention-days: 30
