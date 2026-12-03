@@ -24,6 +24,18 @@ jobs:
 
       - name: Checkout repository (vial-qmk based, build in place)
         uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          shallow-submodules: true
+
+      # The qmk_cli container ships a CLI newer than this fork's build system
+      # supports (list-keyboards / resolve-alias were removed upstream). Pin the
+      # CLI version to one that still provides every subcommand the Makefile
+      # calls, matching the version used for local builds.
+      - name: Pin qmk CLI to a build-system compatible version
+        run: |
+          pip install --break-system-packages "qmk==1.2.0" || pip install "qmk==1.2.0"
+          qmk --version || true
 
       - name: Build firmware
         run: |
