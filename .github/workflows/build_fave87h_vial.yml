@@ -8,6 +8,7 @@ on:
       - 'Makefile'
       - 'builddefs/**'
       - 'keyboards/linworks/fave87h/**'
+      - 'lib/lufa/LUFA/Build/**'
       - 'quantum/**'
       - 'tmk_core/**'
       - 'util/**'
