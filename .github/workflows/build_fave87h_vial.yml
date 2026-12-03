@@ -61,7 +61,7 @@ jobs:
       - name: Upload hex file
         uses: actions/upload-artifact@v4
         with:
-          name: linworks_fave87h_vial_v02
+          name: linworks_fave87h_vial_v03
           if-no-files-found: error
           path: linworks_fave87h_vial.hex
           retention-days: 30

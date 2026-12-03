@@ -10,20 +10,34 @@
 #define VIAL_UNLOCK_COMBO_ROWS { 0, 0 }
 #define VIAL_UNLOCK_COMBO_COLS { 0, 2 }
 
-// keymap.c defines 2 layers; keep EEPROM budget for macros/combos on ATmega32U4 (1KB EEPROM)
-#define DYNAMIC_KEYMAP_LAYER_COUNT 2
+// 4 dynamic keymap layers, same as the VIA build (QMK defaults to 4). keymap.c
+// only compiles 2 layers; QMK fills the rest with KC_TRNS.
+//
+// EEPROM budget (ATmega32U4, 1KB total; nvm_dynamic_keymap.c lays this out):
+//   VIA/EECONFIG reservation                 41B
+//   dynamic keymap 4 * 6 * 17 * 2           816B
+//   tap dance / combo tables                 (below)
+//   macro pool, QMK requires >= 100B         (rest)
+// 1024 - 41 - 816 - 100 = 67B for the dynamic tables, so 4 tap dances (40B)
+// and 2 combos (20B) leave a 107B macro pool. With the 8-entry defaults the
+// macro pool would be 6B and the build fails the STATIC_ASSERT.
+#define DYNAMIC_KEYMAP_LAYER_COUNT 4
+#define VIAL_TAP_DANCE_ENTRIES 4
+#define VIAL_COMBO_ENTRIES 2
 
 // Firmware version marker. keyboard.json (shared with the VIA build) says 0.0.4;
-// the VIA line stays there, so the Vial line starts at 0.0.5 to keep the two
-// lines distinguishable over USB (vial v02 = 0.0.5). Bump with each Vial release.
+// the VIA line stays there, so the Vial line carries its own version to keep the
+// two lines distinguishable over USB (vial v02 = 0.0.5, v03 = 0.0.6).
 #undef DEVICE_VER
-#define DEVICE_VER 0x0005
+#define DEVICE_VER 0x0006
 
 // Fixed BUILD_ID for the VIA EEPROM magic: stock vial-qmk generates a random
 // BUILD_ID per build (util/build_id.py), which invalidates the EEPROM on every
 // reflash. A constant keeps user settings across firmware updates of this port.
-// Bump it only if the EEPROM layout ever changes incompatibly.
-#define BUILD_ID 0x123456
+// Bump it only if the EEPROM layout ever changes incompatibly. 0x123457 for
+// vial v03: DYNAMIC_KEYMAP_LAYER_COUNT went 2 -> 4 (keymap block size changed),
+// so older EEPROM contents must be discarded instead of misread.
+#define BUILD_ID 0x123457
 
 // Flash budget: ATmega32U4 leaves 28,672B after the bootloader; the full 39-
 // animation set from keyboard.json overflows it by ~6.5KB. Keep only the
