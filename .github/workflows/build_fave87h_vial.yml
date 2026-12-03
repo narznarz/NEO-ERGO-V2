@@ -26,23 +26,30 @@ jobs:
         uses: actions/checkout@v4
         with:
           submodules: recursive
-          shallow-submodules: true
 
-      # The qmk_cli container ships a CLI newer than this fork's build system
-      # supports (list-keyboards / resolve-alias were removed upstream). Pin the
-      # CLI version to one that still provides every subcommand the Makefile
-      # calls, matching the version used for local builds.
-      - name: Pin qmk CLI to a build-system compatible version
+      # The container's pip qmk CLI (1.2.0) ships only a slim command set
+      # (config/clone/console/env/setup) and lacks the subcommands this fork's
+      # Makefile calls (list-keyboards, resolve-alias, hello, generate-*). The
+      # vendored lib/python inside qmk_firmware master still provides them, and
+      # that exact combination is what the local builds use.
+      - name: Prepare qmk CLI from upstream vendored lib/python
         run: |
-          pip install --break-system-packages "qmk==1.2.0" || pip install "qmk==1.2.0"
-          qmk --version || true
+          git clone --depth 1 https://github.com/qmk/qmk_firmware.git /qmk_cli_src
+          mkdir -p /qmk_shim
+          cat > /qmk_shim/qmk <<'EOF'
+          #!/bin/sh
+          exec /opt/uv/tools/qmk/bin/python -c "import sys; sys.path.insert(0, '/qmk_cli_src/lib/python'); from qmk.cli import cli; cli()" "$@"
+          EOF
+          chmod +x /qmk_shim/qmk
+          /qmk_shim/qmk --version || true
 
       - name: Build firmware
         run: |
           cd "$GITHUB_WORKSPACE"
-          # SKIP_VERSION pins QMK_BUILDDATE (epoch) so the VIA EEPROM magic is
+          # SKIP_VERSION pins QMK_BUILDDATE (epoch) so the EEPROM magic is
           # deterministic and user settings survive firmware updates.
-          make linworks/fave87h:vial -j$(nproc) SKIP_VERSION=1
+          # QMK_BIN bypasses the container's slim pip CLI entirely.
+          make linworks/fave87h:vial -j$(nproc) SKIP_VERSION=1 QMK_BIN=/qmk_shim/qmk
 
       - name: Upload hex file
         uses: actions/upload-artifact@v4
