@@ -13,6 +13,12 @@
 // keymap.c defines 2 layers; keep EEPROM budget for macros/combos on ATmega32U4 (1KB EEPROM)
 #define DYNAMIC_KEYMAP_LAYER_COUNT 2
 
+// Firmware version marker. keyboard.json (shared with the VIA build) says 0.0.4;
+// the VIA line stays there, so the Vial line starts at 0.0.5 to keep the two
+// lines distinguishable over USB (vial v02 = 0.0.5). Bump with each Vial release.
+#undef DEVICE_VER
+#define DEVICE_VER 0x0005
+
 // Fixed BUILD_ID for the VIA EEPROM magic: stock vial-qmk generates a random
 // BUILD_ID per build (util/build_id.py), which invalidates the EEPROM on every
 // reflash. A constant keeps user settings across firmware updates of this port.

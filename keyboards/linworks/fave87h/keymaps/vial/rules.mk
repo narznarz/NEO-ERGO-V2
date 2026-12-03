@@ -17,7 +17,7 @@ ALLOW_WARNINGS = yes
 # (build_vial.mk defaults these to yes; keymap rules.mk is read first, so plain
 # assignment wins). Kept: keymap editing, macros, combos, Vial RGB tab.
 QMK_SETTINGS = no
-TAP_DANCE_ENABLE = no
+TAP_DANCE_ENABLE = yes
 KEY_OVERRIDE_ENABLE = no
 LAYER_LOCK_ENABLE = no
 REPEAT_KEY_ENABLE = no
