@@ -38,6 +38,8 @@ jobs:
           mkdir -p /qmk_shim
           cat > /qmk_shim/qmk <<'EOF'
           #!/bin/sh
+          # upstream's qmk/path.py reads ORIG_CWD at import time
+          export ORIG_CWD="$(pwd)"
           exec /opt/uv/tools/qmk/bin/python -c "import sys; sys.path.insert(0, '/qmk_cli_src/lib/python'); from qmk.cli import cli; cli()" "$@"
           EOF
           chmod +x /qmk_shim/qmk
