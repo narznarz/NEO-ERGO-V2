@@ -72,16 +72,23 @@ bool rgb_matrix_indicators_user(void) {
     led_t host_leds = host_keyboard_led_state();
     if (host_leds.caps_lock) {
         rgb_matrix_set_color(12, 254, 189, 41); // set caps lock led color first number is index, R G B
+    } else {
+        rgb_matrix_set_color(12, 0, 0, 0); // turn the caps LED back off when caps lock is released
     }
     return false;
 }
 
 // Belt-and-braces: rgb_matrix_indicators_user() is only invoked on the render
 // pass that ends with a flush, while this advanced hook runs on every render
-// pass, so the caps lock LED follows the host state in all flag steps.
+// pass, so the caps lock LED turns on and off with the host state in all flag
+// steps. Without the explicit "off" write the stale color survives: at flag
+// steps 0 and 2 the effect renderer skips indicator LEDs entirely, so the
+// previous orange stays in the buffer and the LED never goes dark.
 bool rgb_matrix_indicators_advanced_user(uint8_t led_min, uint8_t led_max) {
     if (host_keyboard_led_state().caps_lock) {
         rgb_matrix_set_color(12, 254, 189, 41);
+    } else {
+        rgb_matrix_set_color(12, 0, 0, 0);
     }
     return false;
 }
