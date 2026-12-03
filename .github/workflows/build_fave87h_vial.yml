@@ -5,8 +5,12 @@ on:
     branches: [ vial-port ]
     paths:
       - '.github/workflows/build_fave87h_vial.yml'
+      - 'Makefile'
+      - 'builddefs/**'
       - 'keyboards/linworks/fave87h/**'
-      - 'quantum/vial.c'
+      - 'quantum/**'
+      - 'tmk_core/**'
+      - 'util/**'
   workflow_dispatch:
 
 jobs:
