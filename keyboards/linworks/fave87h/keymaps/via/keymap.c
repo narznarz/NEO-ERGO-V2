@@ -40,10 +40,48 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
     )
 };
 
+// RM_TOGG keycode is remapped to a 4-step flags cycle so the caps lock LED
+// indicator keeps working on every step: the effect (and therefore the
+// indicator hook chain) stays enabled, only rgb_matrix flags change.
+//   0   = all off        ("off")
+//   5   = keylights only ("upper")
+//   2   = underglow only ("lower")
+//   255 = everything on  ("on")
+bool process_record_user(uint16_t keycode, keyrecord_t *record) {
+    switch (keycode) {
+        case RM_TOGG:
+            if (record->event.pressed) {
+                static const uint8_t flag_steps[4] = {0, 5, 2, 255};
+                uint8_t                            flags  = rgb_matrix_get_flags();
+                uint8_t                            next   = 255;
+                for (uint8_t i = 0; i < 4; i++) {
+                    if (flag_steps[i] == flags) {
+                        next = flag_steps[(i + 1) & 3];
+                        break;
+                    }
+                }
+                rgb_matrix_set_flags(next);
+            }
+            return false;
+        default:
+            return true;
+    }
+}
+
 bool rgb_matrix_indicators_user(void) {
     led_t host_leds = host_keyboard_led_state();
     if (host_leds.caps_lock) {
         rgb_matrix_set_color(12, 254, 189, 41); // set caps lock led color first number is index, R G B
+    }
+    return false;
+}
+
+// Belt-and-braces: rgb_matrix_indicators_user() is only invoked on the render
+// pass that ends with a flush, while this advanced hook runs on every render
+// pass, so the caps lock LED follows the host state in all flag steps.
+bool rgb_matrix_indicators_advanced_user(uint8_t led_min, uint8_t led_max) {
+    if (host_keyboard_led_state().caps_lock) {
+        rgb_matrix_set_color(12, 254, 189, 41);
     }
     return false;
 }
