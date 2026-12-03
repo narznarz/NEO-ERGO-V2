@@ -5,7 +5,7 @@
     "usb": {
         "vid": "0x4C58",
         "pid": "0x0003",
-        "device_version": "0.0.3"
+        "device_version": "0.0.4"
     },
     "ws2812": {
         "pin": "D2"
