@@ -1,0 +1,51 @@
+name: Build Linworks FAve60A VIA Firmware
+
+on:
+  push:
+    branches: [ vial-port ]
+    paths:
+      - '.github/workflows/build_fave60a_via.yml'
+      - 'keyboards/linworks/fave60a/keymaps/via/**'
+      - 'quantum/debounce/**'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: ghcr.io/qmk/qmk_cli
+
+    steps:
+      - name: Disable safe.directory check
+        run: git config --global --add safe.directory '*'
+
+      - name: Checkout repository (overlay source)
+        uses: actions/checkout@v4
+
+      - name: Checkout upstream QMK Firmware
+        run: git clone --depth 1 --recurse-submodules --shallow-submodules https://github.com/qmk/qmk_firmware.git /qmk_firmware
+
+      # Nothing outside keymaps/via is overridden: the upstream keyboard.json
+      # (1.0.0, 4 dynamic layers) and the stock default keymap layout stay as
+      # they are. Only the debounce policy and the device version marker change.
+      - name: Overlay FAve60A VIA keymap and debounce settings
+        run: |
+          mkdir -p /qmk_firmware/keyboards/linworks/fave60a/keymaps/via
+          cp keyboards/linworks/fave60a/keymaps/via/keymap.c /qmk_firmware/keyboards/linworks/fave60a/keymaps/via/keymap.c
+          cp keyboards/linworks/fave60a/keymaps/via/rules.mk /qmk_firmware/keyboards/linworks/fave60a/keymaps/via/rules.mk
+          cp keyboards/linworks/fave60a/keymaps/via/config.h /qmk_firmware/keyboards/linworks/fave60a/keymaps/via/config.h
+
+      - name: Build firmware
+        run: |
+          cd /qmk_firmware
+          # DFU_SUFFIX_ARGS= skips the optional dfu-suffix pass on the .bin.
+          make linworks/fave60a:via -j$(nproc) DFU_SUFFIX_ARGS=
+
+      - name: Upload firmware
+        uses: actions/upload-artifact@v4
+        with:
+          name: linworks_fave60a_via_debounce_v01
+          if-no-files-found: error
+          path: |
+            /qmk_firmware/linworks_fave60a_via.bin
+            /qmk_firmware/.build/linworks_fave60a_via.hex
+          retention-days: 30

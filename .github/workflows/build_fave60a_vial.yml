@@ -1,0 +1,67 @@
+name: Build Linworks FAve60A Vial Firmware
+
+on:
+  push:
+    branches: [ vial-port ]
+    paths:
+      - '.github/workflows/build_fave60a_vial.yml'
+      - 'Makefile'
+      - 'builddefs/**'
+      - 'keyboards/linworks/fave60a/**'
+      - 'quantum/**'
+      - 'platforms/chibios/**'
+      - 'tmk_core/**'
+      - 'util/**'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: ghcr.io/qmk/qmk_cli
+
+    steps:
+      - name: Disable safe.directory check
+        run: git config --global --add safe.directory '*'
+
+      - name: Checkout repository (vial-qmk based, build in place)
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      # The container's pip qmk CLI (1.2.0) ships only a slim command set
+      # (config/clone/console/env/setup) and lacks the subcommands this fork's
+      # Makefile calls (list-keyboards, resolve-alias, hello, generate-*). The
+      # vendored lib/python inside qmk_firmware master still provides them, and
+      # that exact combination is what the local builds use.
+      - name: Prepare qmk CLI from upstream vendored lib/python
+        run: |
+          git clone --depth 1 https://github.com/qmk/qmk_firmware.git /qmk_cli_src
+          mkdir -p /qmk_shim
+          cat > /qmk_shim/qmk <<'EOF'
+          #!/bin/sh
+          # upstream's qmk/path.py reads ORIG_CWD at import time
+          export ORIG_CWD="$(pwd)"
+          exec /opt/uv/tools/qmk/bin/python -c "import sys; sys.path.insert(0, '/qmk_cli_src/lib/python'); from qmk.cli import cli; cli()" "$@"
+          EOF
+          chmod +x /qmk_shim/qmk
+          /qmk_shim/qmk --version || true
+
+      - name: Build firmware
+        run: |
+          cd "$GITHUB_WORKSPACE"
+          # SKIP_VERSION=1 implies SKIP_GIT, so initialize the submodules the
+          # build needs explicitly. SKIP_VERSION also pins QMK_BUILDDATE so the
+          # Vial EEPROM magic stays deterministic across builds.
+          # DFU_SUFFIX_ARGS= skips the optional dfu-suffix pass on the .bin.
+          git submodule update --init --recursive lib/chibios lib/chibios-contrib lib/printf lib/fnv lib/lib8tion
+          make linworks/fave60a:vial -j$(nproc) SKIP_VERSION=1 DFU_SUFFIX_ARGS= QMK_BIN=/qmk_shim/qmk
+
+      - name: Upload firmware
+        uses: actions/upload-artifact@v4
+        with:
+          name: linworks_fave60a_vial_v01
+          if-no-files-found: error
+          path: |
+            linworks_fave60a_vial.bin
+            .build/linworks_fave60a_vial.hex
+          retention-days: 30
