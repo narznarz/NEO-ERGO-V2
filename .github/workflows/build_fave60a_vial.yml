@@ -53,7 +53,7 @@ jobs:
           # build needs explicitly. SKIP_VERSION also pins QMK_BUILDDATE so the
           # Vial EEPROM magic stays deterministic across builds.
           # DFU_SUFFIX_ARGS= skips the optional dfu-suffix pass on the .bin.
-          git submodule update --init --recursive lib/chibios lib/chibios-contrib lib/printf lib/fnv lib/lib8tion
+          git submodule update --init --recursive lib/chibios lib/chibios-contrib
           make linworks/fave60a:vial -j$(nproc) SKIP_VERSION=1 DFU_SUFFIX_ARGS= QMK_BIN=/qmk_shim/qmk
 
       - name: Upload firmware
